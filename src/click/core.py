@@ -705,6 +705,21 @@ class Context:
         .. versionchanged:: 8.0
             Added the ``call`` parameter.
         """
+        value = self._lookup_default(name, call=call)
+
+        if value is UNSET:
+            return None
+
+        return value
+
+    def _lookup_default(self, name: str, call: bool = True) -> t.Any:
+        """Internal version of :meth:`lookup_default` that returns
+        :data:`UNSET` instead of ``None`` when the name is not found,
+        allowing callers to distinguish a missing key from a ``None``
+        value in :attr:`default_map`.
+
+        :meta private:
+        """
         if self.default_map is not None:
             value = self.default_map.get(name, UNSET)
 
@@ -2278,7 +2293,7 @@ class Parameter:
         .. versionchanged:: 8.0
             Added the ``call`` parameter.
         """
-        value = ctx.lookup_default(self.name, call=False)  # type: ignore
+        value = ctx._lookup_default(self.name, call=False)  # type: ignore
 
         if value is UNSET:
             value = self.default
@@ -2321,7 +2336,7 @@ class Parameter:
                 source = ParameterSource.ENVIRONMENT
 
         if value is UNSET:
-            default_map_value = ctx.lookup_default(self.name)  # type: ignore
+            default_map_value = ctx._lookup_default(self.name)  # type: ignore
             if default_map_value is not UNSET:
                 value = default_map_value
                 source = ParameterSource.DEFAULT_MAP
@@ -3145,10 +3160,10 @@ class Option(Parameter):
                 default = bool(default)
             return confirm(self.prompt, default)
 
-        # If show_default is set to True/False, provide this to `prompt` as well. For
-        # non-bool values of `show_default`, we use `prompt`'s default behavior
+        # Pass show_default to prompt(). When it's a string, pass it through so
+        # the prompt displays the custom string instead of the actual default value.
         prompt_kwargs: t.Any = {}
-        if isinstance(self.show_default, bool):
+        if self.show_default is not None:
             prompt_kwargs["show_default"] = self.show_default
 
         return prompt(

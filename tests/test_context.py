@@ -780,3 +780,30 @@ def test_propagate_opt_prefixes():
     ctx = click.Context(click.Command("test2"), parent=parent)
 
     assert ctx._opt_prefixes == {"-", "--", "!"}
+
+
+def test_lookup_default_returns_none_not_sentinel():
+    """lookup_default should return None, not an internal sentinel, when
+    the parameter is not found. Regression test for #3145."""
+    cmd = click.Command("test")
+
+    # No default_map at all
+    ctx = click.Context(cmd, info_name=None)
+    assert ctx.lookup_default("missing") is None
+    assert ctx.lookup_default("missing", call=False) is None
+
+    # default_map exists but key is missing
+    ctx2 = click.Context(cmd, info_name=None)
+    ctx2.default_map = {"other": "value"}
+    assert ctx2.lookup_default("missing") is None
+    assert ctx2.lookup_default("missing", call=False) is None
+
+    # Key is present
+    ctx3 = click.Context(cmd, info_name=None)
+    ctx3.default_map = {"email": "test@example.com"}
+    assert ctx3.lookup_default("email") == "test@example.com"
+
+    # Key is present with None value
+    ctx4 = click.Context(cmd, info_name=None)
+    ctx4.default_map = {"email": None}
+    assert ctx4.lookup_default("email") is None

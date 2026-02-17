@@ -2,6 +2,10 @@
 
 Unreleased
 
+-   Fix ``Context.lookup_default`` returning internal ``Sentinel.UNSET`` instead of
+    ``None`` when the parameter is not found in ``default_map``. The internal sentinel
+    is now only used by private methods, restoring the pre-8.3.0 public API behavior.
+    :issue:`3145`
 -   Fix handling of ``flag_value`` when ``is_flag=False`` to allow such options to be
     used without an explicit value. :issue:`3084`
 
